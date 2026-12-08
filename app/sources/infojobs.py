@@ -75,21 +75,8 @@ def fetch(slug: str = "remoto") -> list[Job]:
             if not matching.title_ok(raw_title, desc):
                 continue
 
-            low = f"{raw_title} {desc}".lower()
-            if any(
-                bad in low
-                for bad in (
-                    "modelo presencial",
-                    "vaga presencial",
-                    "100% presencial",
-                    "atuação presencial",
-                    "atuacao presencial",
-                    "modelo híbrido",
-                    "modelo hibrido",
-                )
-            ):
-                if not any(ok in low for ok in ("100% home office", "100% remot", "totalmente remot")):
-                    continue
+            if not matching.location_ok("Brasil | Home Office", True, desc):
+                continue
 
             full_title = (
                 f"{raw_title} — {company}"

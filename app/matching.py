@@ -436,6 +436,26 @@ def career_match_ok(title: str, profile: dict | None = None) -> bool:
     return any(_has_word(t, rw) for rw in role_words)
 
 
+DESC_ONSITE_RE = re.compile(
+    r"(?:remoto\s*/\s*presencial|presencial\s*/\s*remoto"
+    r"|\bhibrid[oa]?\b|\bhybrid\b"
+    r"|\b(?:modelo|modalidade|regime|formato|vaga|atuacao|trabalho)\s*(?:de\s+trabalho)?\s*[:|-]?\s*(?:100%\s+)?(?:presencial|hibrid[oa]?)\b"
+    r"|\b(?:100%\s+presencial|dias?\s+(?:no\s+escritorio|presencial|presenciais)|residir\s+em|morar\s+em)\b)"
+)
+
+
+def _desc_is_onsite(desc_norm: str) -> bool:
+    if not desc_norm:
+        return False
+    if "remoto / presencial" in desc_norm or "remoto/presencial" in desc_norm or "presencial/remoto" in desc_norm or "presencial / remoto" in desc_norm:
+        return True
+    if DESC_ONSITE_RE.search(desc_norm):
+        if any(ok in desc_norm for ok in ("100% remot", "100% home office", "totalmente remot", "fully remote")):
+            return False
+        return True
+    return False
+
+
 def location_ok(location: str, remote_flag: bool | None, description: str = "") -> bool:
     """Vaga remota que aceita gente do Brasil. As empresas cadastradas são brasileiras ou têm operação aqui,
     então "Remote" sem país é aceito; só rejeita quando o local aponta outro país."""
@@ -449,11 +469,13 @@ def location_ok(location: str, remote_flag: bool | None, description: str = "") 
         return False
     if not cfg.get("exigir_remoto", True):
         return in_brazil or not loc
+    desc = _norm(description)
+    if _desc_is_onsite(desc):
+        return False
     if remote_flag or any(_has_word(loc, w) for w in REMOTE_WORDS):
         return True
     if any(_has_word(loc, w) for w in NON_REMOTE_WORDS):
         return False
-    desc = _norm(description)
     return any(p in desc for p in DESC_REMOTE) and not any(p in desc for p in DESC_NOT_REMOTE)
 
 
