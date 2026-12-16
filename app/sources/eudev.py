@@ -35,7 +35,7 @@ def _fetch_detail(c, path: str, fallback_title: str, company: str, ago: str) -> 
             break
 
     # Pega o link direto para o ATS da empresa ("candidatar agora →") se disponível
-    direct_url = url
+    direct_url = None
     for a in tree.css("a"):
         href = (a.attributes.get("href") or "").strip()
         if href.startswith("http") and "eu.dev.br" not in href and "candidatar" in a.text(strip=True).lower():
@@ -43,6 +43,14 @@ def _fetch_detail(c, path: str, fallback_title: str, company: str, ago: str) -> 
                 return None
             direct_url = href
             break
+
+    # Se ainda está bloqueada nas primeiras 48h (exige Pro para candidatar), ignora até abrir o link público
+    if not direct_url:
+        return None
+
+    page_low = tree.text().lower()
+    if "cop " in page_low and "brl" not in page_low:
+        return None
 
     full_title = f"{title} — {company.title()}" if company and company.lower() not in title.lower() else title
     loc = f"Brasil | Remoto ({ago})" if ago else "Brasil | Remoto"
