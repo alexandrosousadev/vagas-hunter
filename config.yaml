@@ -2,15 +2,19 @@
 
 curriculo: curriculo/curriculo.pdf      # PDF ou DOCX
 
-# Provedor de IA: "ollama" (local no PC) | "gemini" (nuvem grátis) | "groq" (nuvem grátis)
-# Para subir na web depois, basta mudar provedor para "gemini" (ou "groq") e preencher a chave (ou usar variável de ambiente GEMINI_API_KEY / GROQ_API_KEY)
+# Provedor de IA: "auto" (fallback em cascata) | "groq" | "cerebras" | "openrouter" | "gemini" | "ollama"
+# Basta preencher as chaves abaixo ou definir variáveis de ambiente (GROQ_API_KEY, CEREBRAS_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY)
 ia:
-  provedor: ollama
+  provedor: auto
   gemini_api_key: ""                       # crie grátis em https://aistudio.google.com/apikey
   gemini_modelo_chat: gemini-2.5-flash
   gemini_modelo_embed: text-embedding-004
   groq_api_key: ""                         # crie grátis em https://console.groq.com/keys
   groq_modelo_chat: llama-3.3-70b-versatile
+  cerebras_api_key: ""                     # crie grátis em https://cloud.cerebras.ai
+  cerebras_modelo_chat: llama-3.3-70b
+  openrouter_api_key: ""                   # crie grátis em https://openrouter.ai/keys
+  openrouter_modelo_chat: openrouter/free
 
 ollama:
   url: http://localhost:11434
