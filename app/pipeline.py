@@ -9,30 +9,35 @@ def _fetch_one(c):
     return c, sources.fetch(c["ats"], c["slug"])
 
 
-def collect(con, company: str | None = None) -> int:
+def collect(con, company: str | None = None, on_progress=None) -> int:
     q = "SELECT * FROM companies WHERE active=1"
     args = ()
     if company:
         q += " AND (slug=? OR lower(name)=lower(?))"
         args = (company, company)
     rows = con.execute(q, args).fetchall()
+    total = len(rows)
+    done = 0
     total_new = 0
     try:
         profile = resume.get_profile(user_id=1, con=con) or None
     except Exception:
         profile = None
 
-    workers = 1 if len(rows) <= 1 else int(CFG.get("coleta", {}).get("paralelo", 8))
+    workers = 1 if total <= 1 else int(CFG.get("coleta", {}).get("paralelo", 8))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futs = {pool.submit(_fetch_one, c): c for c in rows}
         for fut in as_completed(futs):
             c = futs[fut]
+            done += 1
             try:
                 _, jobs = fut.result()
             except Exception as e:
                 con.execute("UPDATE companies SET last_error=? WHERE id=?", (str(e)[:300], c["id"]))
                 con.commit()
                 print(f"  ! {c['name']:<25} erro: {str(e)[:80]}")
+                if on_progress:
+                    on_progress(done, total, total_new, c["name"])
                 continue
             kept = [
                 j for j in jobs
@@ -51,6 +56,8 @@ def collect(con, company: str | None = None) -> int:
                     pass
             total_new += new
             print(f"  {c['name']:<25} {len(jobs):4d} vagas, {len(kept):3d} remotas/compatíveis, {new:3d} novas")
+            if on_progress:
+                on_progress(done, total, total_new, c["name"])
     db.deduplicate_open_jobs(con)
     return total_new
 
